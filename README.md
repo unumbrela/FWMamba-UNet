@@ -1,94 +1,128 @@
-# VM-UNet
-This is the official code repository for "VM-UNet: Vision Mamba UNet for Medical
-Image Segmentation". {[Arxiv Paper](https://arxiv.org/abs/2402.02491)}
+# FWMamba-UNet: Frequency-Wavelet Enhanced Mamba UNet for Medical Image Segmentation
+
+Official PyTorch implementation of "FWMamba-UNet: Frequency-Wavelet Enhanced
+Mamba UNet for Medical Image Segmentation".
+
+This project builds on [VM-UNet](https://github.com/JCruan519/VM-UNet) and adds
+frequency-wavelet enhancement for medical image segmentation.
 
 ## Abstract
-In the realm of medical image segmentation, both CNN-based and Transformer-based models have been extensively explored. However, CNNs exhibit limitations in long-range modeling capabilities, whereas Transformers are hampered by their quadratic computational complexity. Recently, State Space Models (SSMs), exemplified by Mamba, have emerged as a promising approach. They not only excel in modeling long-range interactions but also maintain a linear computational complexity. In this paper, leveraging state space models, we propose a U-shape architecture model for medical image segmentation, named Vision Mamba UNet (VM-UNet). Specifically, the Visual State Space (VSS) block is introduced as the foundation block to capture extensive contextual information, and an asymmetrical encoder-decoder structure is constructed. We conduct comprehensive experiments on the ISIC17, ISIC18, and Synapse datasets, and the results indicate that VM-UNet performs competitively in medical image segmentation tasks. To our best knowledge, this is the first medical image segmentation model constructed based on the pure SSM-based model. We aim to establish a baseline and provide valuable insights for the future development of more efficient and effective SSM-based segmentation systems.
 
-## 0. Main Environments
+Mamba-based architectures have shown promise in medical image segmentation, but
+their low-frequency bias can produce blurry boundary predictions. FWMamba-UNet
+compensates for this limitation from the frequency domain perspective with three
+components:
+
+1. FW-Mamba Block: DWT decomposition inside Mamba blocks with learnable
+   frequency-band weights.
+2. EAFF-Skip: edge-aware frequency fusion skip connections for boundary detail.
+3. Frequency-aware composite loss: BCE/Dice supervision with edge and frequency
+   consistency terms.
+
+The code supports experiments on ISIC 2018, Synapse, and ACDC.
+
+## Environment
+
 ```bash
-conda create -n vmunet python=3.8
-conda activate vmunet
+conda create -n fwmamba python=3.8
+conda activate fwmamba
 pip install torch==1.13.0 torchvision==0.14.0 torchaudio==0.13.0 --extra-index-url https://download.pytorch.org/whl/cu117
-pip install packaging
-pip install timm==0.4.12
-pip install pytest chardet yacs termcolor
-pip install submitit tensorboardX
-pip install triton==2.0.0
-pip install causal_conv1d==1.0.0  # causal_conv1d-1.0.0+cu118torch1.13cxx11abiFALSE-cp38-cp38-linux_x86_64.whl
-pip install mamba_ssm==1.0.1  # mmamba_ssm-1.0.1+cu118torch1.13cxx11abiFALSE-cp38-cp38-linux_x86_64.whl
-pip install scikit-learn matplotlib thop h5py SimpleITK scikit-image medpy yacs
+pip install packaging timm==0.4.12 pytest chardet yacs termcolor submitit tensorboardX
+pip install triton==2.0.0 causal_conv1d==1.0.0 mamba_ssm==1.0.1
+pip install scikit-learn matplotlib thop h5py SimpleITK scikit-image medpy nibabel tqdm
 ```
-The .whl files of causal_conv1d and mamba_ssm could be found here. {[Baidu](https://pan.baidu.com/s/1Tibn8Xh4FMwj0ths8Ufazw?pwd=uu5k) or [GoogleDrive](https://drive.google.com/drive/folders/1ZJjc7sdyd-6KfI7c8R6rDN8bcTz3QkCx?usp=sharing)}
 
-## 1. Prepare the dataset
+## Dataset Layout
 
-### ISIC datasets
-- The ISIC17 and ISIC18 datasets, divided into a 7:3 ratio, can be found here {[Baidu](https://pan.baidu.com/s/1Y0YupaH21yDN5uldl7IcZA?pwd=dybm)}. 
+Place datasets outside this repository under `../dataset/`.
 
-- After downloading the datasets, you are supposed to put them into './data/isic17/' and './data/isic18/', and the file format reference is as follows. (take the ISIC17 dataset as an example.)
+```text
+../dataset/isic2018/
+  train/images
+  train/masks
+  val/images
+  val/masks
 
-- './data/isic17/'
-  - train
-    - images
-      - .png
-    - masks
-      - .png
-  - val
-    - images
-      - .png
-    - masks
-      - .png
+../dataset/Synapse/
+  lists/lists_Synapse/
+  train_npz/
+  test_vol_h5/
 
-### Synapse datasets
+../dataset/ACDC/
+  training/
+```
 
-- For the Synapse dataset, you could follow [Swin-UNet](https://github.com/HuCaoFighting/Swin-Unet) to download the dataset, or you could download them from {[Baidu](https://pan.baidu.com/s/1JCXBfRL9y1cjfJUKtbEhiQ?pwd=9jti)}.
+For ACDC, convert the original NIfTI files into the Synapse-compatible format:
 
-- After downloading the datasets, you are supposed to put them into './data/Synapse/', and the file format reference is as follows.
-
-- './data/Synapse/'
-  - lists
-    - list_Synapse
-      - all.lst
-      - test_vol.txt
-      - train.txt
-  - test_vol_h5
-    - casexxxx.npy.h5
-  - train_npz
-    - casexxxx_slicexxx.npz
-
-## 2. Prepare the pre_trained weights
-
-- The weights of the pre-trained VMamba could be downloaded from [Baidu](https://pan.baidu.com/s/1ci_YvPPEiUT2bIIK5x8Igw?pwd=wnyy) or [GoogleDrive](https://drive.google.com/drive/folders/1ZJjc7sdyd-6KfI7c8R6rDN8bcTz3QkCx?usp=sharing). After that, the pre-trained weights should be stored in './pretrained_weights/'.
-
-
-
-## 3. Train the VM-UNet
 ```bash
-cd VM-UNet
-python train.py  # Train and test VM-UNet on the ISIC17 or ISIC18 dataset.
-python train_synapse.py  # Train and test VM-UNet on the Synapse dataset.
+python preprocess_acdc.py
 ```
 
-**NOTE**: If you want to use the trained checkpoint for inference testing only and save the corresponding test images, you can follow these steps:  
+The processed ACDC files are written to `../dataset/ACDC_processed/`.
 
-- **In `config_setting`**:  
-   - Set the parameter `only_test_and_save_figs` to `True`.  
-   - Fill in the path of the trained checkpoint in `best_ckpt_path`.  
-   - Specify the save path for test images in `img_save_path`.  
+## Pretrained Weights
 
-- **Execute the script**:  
-   After setting the above parameters, you can run `train.py`.
+Download the pretrained VMamba weights and place them under:
 
-## 4. Obtain the outputs
-- After trianing, you could obtain the results in './results/'
+```text
+pre_trained_weights/vmamba_small_e238_ema.pth
+pre_trained_weights/vmamba_tiny_e292.pth
+```
 
-## 5. Trained VM-UNet Checkpoint
+Large model weights, checkpoints, datasets, and training outputs are intentionally
+not tracked in Git.
 
-- You can also obtain our trained VM-UNet on ISIC17, ISIC18 and Synapse from [Baidu Netdisk](https://pan.baidu.com/s/1lygUOFo6fMF_wS_dskwpBQ?pwd=5z00) or [GoogleDrive](https://drive.google.com/drive/folders/1ZJjc7sdyd-6KfI7c8R6rDN8bcTz3QkCx?usp=sharing).
+## Training
 
-## 6. Acknowledgments
+Train FWMamba-UNet on ISIC 2018:
 
-- We thank the authors of [VMamba](https://github.com/MzeroMiko/VMamba) and [Swin-UNet](https://github.com/HuCaoFighting/Swin-Unet) for their open-source codes.
+```bash
+python train_fw.py
+```
 
+Run ablation experiments:
 
+```bash
+python train_ablation.py --exp B
+python train_ablation.py --exp E
+```
+
+Train multi-class segmentation on Synapse or ACDC:
+
+```bash
+python train_multiclass.py --dataset synapse --model fwvmunet
+python train_multiclass.py --dataset acdc --model fwvmunet
+```
+
+The original VM-UNet training entry points are still available:
+
+```bash
+python train.py
+python train_synapse.py
+```
+
+## Outputs
+
+Training outputs are saved under `results/`. Checkpoints are saved in each run's
+`checkpoints/` directory.
+
+## Citation
+
+```bibtex
+@inproceedings{fwmamba_unet_2026,
+  title     = {FWMamba-UNet: Frequency-Wavelet Enhanced Mamba UNet for Medical Image Segmentation},
+  booktitle = {Proceedings of the 22nd International Conference on Intelligent Computing (ICIC 2026)},
+  publisher = {Springer},
+  series    = {Lecture Notes in Computer Science},
+  year      = {2026}
+}
+```
+
+## Acknowledgements
+
+This work builds upon VM-UNet, VMamba, and Swin-Unet. We thank the authors for
+their open-source implementations.
+
+## License
+
+This project follows the upstream VM-UNet license unless otherwise specified.

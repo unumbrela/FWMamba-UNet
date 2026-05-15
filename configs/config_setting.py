@@ -21,9 +21,9 @@ class setting_config:
 
     datasets = 'isic18' 
     if datasets == 'isic18':
-        data_path = './data/isic2018/'
+        data_path = '../dataset/isic2018/'
     elif datasets == 'isic17':
-        data_path = './data/isic2017/'
+        data_path = '../dataset/isic2017/'
     else:
         raise Exception('datasets in not right!')
 
@@ -42,7 +42,7 @@ class setting_config:
     rank = None
     amp = False
     gpu_id = '0'
-    batch_size = 32
+    batch_size = 16
     epochs = 300
 
     work_dir = 'results/' + network + '_' + datasets + '_' + datetime.now().strftime('%A_%d_%B_%Y_%Hh_%Mm_%Ss') + '/'

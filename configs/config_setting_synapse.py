@@ -24,10 +24,10 @@ class setting_config:
     input_size_h = 224
     input_size_w = 224
     if datasets_name == 'synapse':
-        data_path = './data/Synapse/train_npz/'
+        data_path = '../dataset/Synapse/train_npz/'
         datasets = Synapse_dataset
-        list_dir = './data/Synapse/lists/lists_Synapse/'
-        volume_path = './data/Synapse/test_vol_h5/'
+        list_dir = '../dataset/Synapse/lists/lists_Synapse/'
+        volume_path = '../dataset/Synapse/test_vol_h5/'
     else:
         raise Exception('datasets in not right!')
     
@@ -46,7 +46,7 @@ class setting_config:
     rank = None
     amp = False
 
-    batch_size = 32
+    batch_size = 16
     epochs = 300
     work_dir = 'results/' + network + '_' + datasets_name + '_' + datetime.now().strftime('%A_%d_%B_%Y_%Hh_%Mm_%Ss') + '/'
     print_interval = 20
