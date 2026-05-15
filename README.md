@@ -6,6 +6,10 @@ Mamba UNet for Medical Image Segmentation".
 This project builds on [VM-UNet](https://github.com/JCruan519/VM-UNet) and adds
 frequency-wavelet enhancement for medical image segmentation.
 
+## Model Architecture
+
+![FWMamba-UNet model architecture](assets/framework3.jpg)
+
 ## Abstract
 
 Mamba-based architectures have shown promise in medical image segmentation, but
